@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Nontech Hoc Ai Dashboard",
+  "schemaVersion": 1,
+  "description": "Dashboard content calendar 30 ngày + phân công người đăng cho group Non-tech học AI"
+}
+</script>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Non-tech học AI — Content Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridjs@5.0.2/dist/theme/mermaid.min.css" integrity="sha384-jZvDSsmGB9oGGT/4l9bHXGoAv1OxvG/cFmSo0dZaSqmBgvQTKDBFAMftlXTmMbNW" crossorigin="anonymous">
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Calibri', sans-serif;
+  background: #f5f7fa;
+  color: #1a1a2e;
+  padding: 20px;
+}
+.header {
+  background: linear-gradient(135deg, #2F5496 0%, #1a3a6b 100%);
+  color: white;
+  padding: 24px 28px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.header h1 { font-size: 22px; font-weight: 700; }
+.header .sub { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+.today-badge {
+  background: rgba(255,255,255,0.2);
+  padding: 10px 18px;
+  border-radius: 10px;
+  text-align: center;
+}
+.today-badge .date { font-size: 14px; font-weight: 600; }
+.today-badge .topic { font-size: 13px; opacity: 0.9; margin-top: 2px; }
+.today-badge .pillar-tag {
+  display: inline-block;
+  background: #FFD700;
+  color: #1a1a2e;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin-top: 4px;
+}
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: white;
+  border-radius: 10px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.stat-card .label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-card .value { font-size: 20px; font-weight: 700; color: #2F5496; margin-top: 2px; }
+.card {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.card-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid #eef0f4;
+  font-weight: 600;
+  font-size: 15px;
+  color: #2F5496;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.card-body { padding: 16px 20px; }
+.post-preview {
+  background: #f8f9fc;
+  border-radius: 10px;
+  padding: 16px;
+  border: 1px solid #e8ecf2;
+  min-height: 80px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #555;
+}
+.instructions {
+  background: #FFF8E1;
+  border-left: 4px solid #FFB300;
+  padding: 12px 16px;
+  border-radius: 0 8px 8px 0;
+  font-size: 13px;
+  color: #5d4037;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.legend-dot { width: 12px; height: 12px; border-radius: 4px; }
+@media (max-width: 600px) {
+  body { padding: 12px; }
+  .header { flex-direction: column; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Non-tech học AI</h1>
+    <div class="sub">Content Dashboard — Tháng 06/2026</div>
+  </div>
+  <div class="today-badge" id="todayBadge">
+    <div class="date" id="todayDate">Đang tải...</div>
+    <div class="topic" id="todayTopic">...</div>
+    <div class="pillar-tag" id="todayPillar">...</div>
+  </div>
+</div>
+
+<div class="stats-row" id="statsRow">
+  <div class="stat-card"><div class="label">Tổng số bài</div><div class="value" id="totalPosts">30</div></div>
+  <div class="stat-card"><div class="label">Đã đến hạn</div><div class="value" id="elapsedPosts">-</div></div>
+  <div class="stat-card"><div class="label">Còn lại</div><div class="value" id="remainingPosts">-</div></div>
+  <div class="stat-card"><div class="label">Hôm nay là ngày</div><div class="value" id="currentDay">-</div></div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span>Bài đăng hôm nay</span>
+    <span style="font-size:12px;font-weight:400;color:#888;" id="postStatus">Đang tải...</span>
+  </div>
+  <div class="card-body">
+    <div id="pillarIndicator" style="margin-bottom:8px;"></div>
+    <div id="formatIndicator" style="margin-bottom:10px;font-size:13px;color:#666;"></div>
+    <div id="assigneeIndicator" style="margin-bottom:10px;font-size:13px;color:#666;"></div>
+    <div class="post-preview" id="postPreview">
+      <em>Mở file <code>todays_post.md</code> trong project folder để xem bài viết chi tiết.</em>
+    </div>
+    <div class="instructions">
+      <strong>Cách đăng:</strong> Mở file <code>todays_post.md</code> trong thư mục dự án → Copy nội dung → Đăng lên group Non-tech học AI.
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span>Content Calendar — 30 ngày</span>
+    <span style="font-size:12px;font-weight:400;color:#888;">Click cột để sắp xếp</span>
+  </div>
+  <div class="card-body">
+    <div id="calendarTable"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#E2EFDA;"></div> Pillar 1: AI 101</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#FCE4D6;"></div> Pillar 2: Ứng dụng</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#D9E2F3;"></div> Pillar 3: Tools/Review</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#FFF2CC;"></div> Pillar 4: Tips & Tricks</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#F2DCDB;"></div> Pillar 5: Thảo luận</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#E8E8E8;"></div> Bonus</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#2F5496;"></div> Hôm nay</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span>Ghi chú vận hành</span>
+  </div>
+  <div class="card-body" style="font-size:13px;line-height:1.7;color:#444;">
+    <ul style="padding-left:18px;">
+      <li><strong>File content plan:</strong> <code>content_calendar_30days.csv</code> — thay đổi nội dung file này sẽ tự động cập nhật dashboard và scheduled task.</li>
+      <li><strong>Task tự động:</strong> Chạy 7h sáng mỗi ngày → research topic → sinh bài viết → lưu vào <code>todays_post.md</code>.</li>
+      <li><strong>Duyệt nội dung:</strong> Mở <code>todays_post.md</code> trước khi đăng. Có thể edit trực tiếp trong file.</li>
+      <li><strong>Đăng bài:</strong> Copy-paste nội dung từ file lên group. Dùng account khác nhau nếu cần.</li>
+      <li><strong>Muốn đổi lịch:</strong> Sửa file CSV, ngày hôm sau task sẽ đọc theo lịch mới.</li>
+    </ul>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/gridjs@5.0.2/dist/gridjs.umd.js" integrity="sha384-/XXDzxe4FsGiAe50i/u9pY/Vy/uX654MHB1xoc1BJNnH1WXHhqHga9g3q5tF4gj7" crossorigin="anonymous"></script>
+<script>
+// Content calendar data
+const calendarData = [
+  ["Ngày 1","01/06","Giới thiệu group Non-tech học AI và sứ mệnh","W1","Pillar 1","Bài viết dài + ảnh","Admin","#E2EFDA"],
+  ["Ngày 2","02/06","AI Challenge #1: Hỏi ChatGPT/Gemini và share kết quả","W1","Pillar 4","Bài viết + Challenge","Admin","#FFF2CC"],
+  ["Ngày 3","03/06","5 thuật ngữ AI cơ bản cho dân non-tech","W1","Pillar 1","Carousel ảnh","Admin","#E2EFDA"],
+  ["Ngày 4","04/06","Case Study: Giảm 30% thời gian báo cáo nhờ ChatGPT","W1","Pillar 2","Bài viết + ảnh","Admin","#FCE4D6"],
+  ["Ngày 5","05/06","Poll: Bạn đã từng dùng AI chưa?","W1","Pillar 5","Poll","Admin","#F2DCDB"],
+  ["Ngày 6","06/06","ChatGPT có gì mới tháng này?","W1","Pillar 3","Bài viết + ảnh","Admin","#D9E2F3"],
+  ["Ngày 7","07/06","Mẹo: Viết email xin nghỉ phép 3 giây với ChatGPT","W1","Pillar 4","Bài viết ngắn","Admin","#FFF2CC"],
+  ["Ngày 8","08/06","10 prompt ChatGPT cho dân marketing content","W2","Pillar 2","Bài viết dài + Carousel","Admin","#FCE4D6"],
+  ["Ngày 9","09/06","So sánh ChatGPT Plus vs Gemini Advanced","W2","Pillar 3","Bài viết + Bảng","Team member 1","#D9E2F3"],
+  ["Ngày 10","10/06","AI Challenge #2: Viết bài LinkedIn bằng AI","W2","Pillar 4","Challenge","Team member 1","#FFF2CC"],
+  ["Ngày 11","11/06","LLM là gì? Giải thích cho trẻ 5 tuổi hiểu","W2","Pillar 1","Video ngắn","Admin","#E2EFDA"],
+  ["Ngày 12","12/06","Hướng dẫn tạo slide PowerPoint bằng AI","W2","Pillar 2","Bài viết + ảnh steps","Admin","#FCE4D6"],
+  ["Ngày 13","13/06","Thảo luận: AI có thay thế Graphic Designer?","W2","Pillar 5","Bài viết thảo luận","Team member 1","#F2DCDB"],
+  ["Ngày 14","14/06","Top 5 AI tool miễn phí cho dân văn phòng","W2","Pillar 3","Carousel","Team member 2","#D9E2F3"],
+  ["Ngày 15","15/06","Case Study: SME dùng AI chatbot tăng 40% doanh thu","W3","Pillar 2","Bài viết dài + ảnh","Admin","#FCE4D6"],
+  ["Ngày 16","16/06","Phân tích data bán hàng bằng ChatGPT từ Excel","W3","Pillar 2","Bài viết + ảnh steps","Admin","#FCE4D6"],
+  ["Ngày 17","17/06","AI Challenge #3: Prompt hay nhất tuần","W3","Pillar 4","Challenge","Team member 1","#FFF2CC"],
+  ["Ngày 18","18/06","Midjourney cho người không biết design","W3","Pillar 3","Bài viết + ảnh","Team member 2","#D9E2F3"],
+  ["Ngày 19","19/06","AI có bias không? Vì sao ChatGPT trả lời sai?","W3","Pillar 1","Bài viết + meme","Admin","#E2EFDA"],
+  ["Ngày 20","20/06","Poll: Bạn sẵn sàng trả bao nhiêu cho 1 tool AI?","W3","Pillar 5","Poll","Team member 1","#F2DCDB"],
+  ["Ngày 21","21/06","Freelancer tăng gấp đôi thu nhập nhờ AI","W3","Pillar 2","Bài viết dài","Admin","#FCE4D6"],
+  ["Ngày 22","22/06","Review Claude Pro sau 1 tháng dùng","W4","Pillar 3","Bài viết dài + ảnh","Admin","#D9E2F3"],
+  ["Ngày 23","23/06","Tự động hóa content hàng loạt bằng AI - Workflow A-Z","W4","Pillar 2","Bài viết + sơ đồ","Admin","#FCE4D6"],
+  ["Ngày 24","24/06","AI Challenge #4: Tạo ảnh cover group đẹp nhất","W4","Pillar 4","Challenge","Team member 1","#FFF2CC"],
+  ["Ngày 25","25/06","Tranh luận: Có nên cho học sinh dùng ChatGPT?","W4","Pillar 5","Bài viết thảo luận","Team member 2","#F2DCDB"],
+  ["Ngày 26","26/06","Tổng kết 10 bài học AI quan trọng nhất tháng","W4","Pillar 1","Bài viết dài + Carousel","Admin","#E2EFDA"],
+  ["Ngày 27","27/06","Hướng dẫn viết kịch bản TikTok/Reels bằng AI","W4","Pillar 2","Bài viết + Video","Admin","#FCE4D6"],
+  ["Ngày 28","28/06","Bảng so sánh các gói AI API giá cho nhu cầu nào","W4","Pillar 3","Bảng dài + ảnh","Admin","#D9E2F3"],
+  ["Ngày 29","29/06","Bạn muốn xem nội dung gì tháng tới?","W4","Pillar 5","Bài viết hỏi ý kiến","Team member 1","#F2DCDB"],
+  ["Ngày 30","30/06","Livestream tổng kết tháng 1 - Q&A","W4","Bonus","Live video","Admin","#E8E8E8"]
+];
+
+const pillarLabels = {
+  "Pillar 1": "Pillar 1: AI 101 — Kiến thức nền",
+  "Pillar 2": "Pillar 2: Ứng dụng thực tế",
+  "Pillar 3": "Pillar 3: Tools & Reviews",
+  "Pillar 4": "Pillar 4: Tips & Tricks",
+  "Pillar 5": "Pillar 5: Thảo luận",
+  "Bonus": "Bonus: Livestream"
+};
+
+const pillarColors = {
+  "Pillar 1": "#2F5496",
+  "Pillar 2": "#C55A11",
+  "Pillar 3": "#4472C4",
+  "Pillar 4": "#BF8F00",
+  "Pillar 5": "#843C3A",
+  "Bonus": "#666"
+};
+
+// Calculate today's info
+const calendarStart = new Date(2026, 5, 1); // June 1, 2026
+const today = new Date();
+today.setHours(0,0,0,0);
+
+const diffDays = Math.floor((today - calendarStart) / (1000 * 60 * 60 * 24));
+let currentDayNum = diffDays + 1;
+if (currentDayNum < 1) currentDayNum = 1;
+if (currentDayNum > 30) currentDayNum = ((currentDayNum - 1) % 30) + 1;
+
+const dayNames = ["Chủ Nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
+
+// Update today's info
+const todayEntry = calendarData[currentDayNum - 1];
+if (todayEntry) {
+  document.getElementById('todayDate').textContent = `${today.getDate().toString().padStart(2,'0')}/${(today.getMonth()+1).toString().padStart(2,'0')}/${today.getFullYear()} — ${dayNames[today.getDay()]}`;
+  document.getElementById('todayTopic').textContent = todayEntry[2];
+  document.getElementById('todayPillar').textContent = todayEntry[4];
+  document.getElementById('todayPillar').style.background = pillarColors[todayEntry[4]] || '#FFD700';
+
+  // Pillar indicator
+  const pi = document.getElementById('pillarIndicator');
+  pi.innerHTML = `<span style="display:inline-block;background:${pillarColors[todayEntry[4]] || '#888'};color:white;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;">${pillarLabels[todayEntry[4]] || todayEntry[4]}</span>`;
+
+  // Format indicator
+  document.getElementById('formatIndicator').textContent = `Format: ${todayEntry[5]}`;
+
+  // Assignee indicator
+  document.getElementById('assigneeIndicator').textContent = `Người đăng: ${todayEntry[6]}`;
+
+  // Status
+  const elapsed = Math.max(0, diffDays);
+  if (diffDays < 0) {
+    document.getElementById('postStatus').textContent = 'Chưa đến lịch (bắt đầu 01/06)';
+  } else {
+    document.getElementById('postStatus').textContent = `Đã đến hạn (Ngày ${currentDayNum}/${30})`;
+  }
+}
+
+// Stats
+const elapsed = Math.max(0, Math.min(30, diffDays + 1));
+document.getElementById('elapsedPosts').textContent = elapsed;
+document.getElementById('remainingPosts').textContent = 30 - elapsed;
+document.getElementById('currentDay').textContent = `Ngày ${currentDayNum}`;
+
+// Build Grid.js table
+const rows = calendarData.map((row, idx) => {
+  const isToday = (idx + 1) === currentDayNum && diffDays >= 0;
+  return [
+    row[0],
+    row[1],
+    row[2],
+    row[3],
+    row[4],
+    row[5],
+    row[6],
+    isToday ? 'Hôm nay' : (idx + 1 < currentDayNum ? 'Đã qua' : 'Sắp tới')
+  ];
+});
+
+new gridjs.Grid({
+  columns: [
+    { name: 'Ngày', width: '70px', sort: true },
+    { name: 'Ngày đăng', width: '80px', sort: true },
+    { name: 'Chủ đề', width: '280px', sort: false },
+    { name: 'Tuần', width: '55px', sort: true },
+    { name: 'Pillar', width: '95px', sort: true },
+    { name: 'Format', width: '130px', sort: true },
+    { name: 'Người đăng', width: '110px', sort: true },
+    { name: 'Trạng thái', width: '85px', sort: true },
+  ],
+  data: rows,
+  className: { table: 'calendar-table' },
+  sort: true,
+  pagination: { enabled: true, limit: 15 },
+  style: {
+    table: { 'font-size': '13px' },
+    th: { 'background': '#2F5496', 'color': 'white', 'padding': '8px 10px', 'font-weight': '600' },
+    td: { 'padding': '7px 10px', 'border-bottom': '1px solid #eef0f4' }
+  },
+  format: {
+    cell: (cell, colIdx, rowIdx) => {
+      const isToday = (rowIdx) === currentDayNum - 1 && diffDays >= 0;
+      if (colIdx === 7 && cell === 'Hôm nay') {
+        return `<span style="display:inline-block;background:#2F5496;color:white;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;">${cell}</span>`;
+      }
+      if (colIdx === 7 && cell === 'Đã qua') {
+        return `<span style="color:#999;font-size:11px;">${cell}</span>`;
+      }
+      if (colIdx === 7 && cell === 'Sắp tới') {
+        return `<span style="color:#bbb;font-size:11px;">${cell}</span>`;
+      }
+      if (colIdx === 1) {
+        const bgColor = calendarData[rowIdx] ? calendarData[rowIdx][7] : '#fff';
+        return `<span>${cell}</span>`;
+      }
+      // Assignee column - color code
+      if (colIdx === 6) {
+        if (cell === 'Admin') return `<span style="font-weight:600;color:#2F5496;">${cell}</span>`;
+        if (cell.startsWith('Team')) return `<span style="color:#C55A11;">${cell}</span>`;
+        return cell;
+      }
+      return cell;
+    }
+  }
+}).render(document.getElementById('calendarTable'));
+
+</script>
+</body>
+</html>
